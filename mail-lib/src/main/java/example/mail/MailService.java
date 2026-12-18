@@ -11,6 +11,6 @@ public interface MailService {
      * @param subject the subject
      * @param text    the text
      */
-    void sendEmail(String subject, String text);
+    public void sendEmail(String subject, String text);
 
 }

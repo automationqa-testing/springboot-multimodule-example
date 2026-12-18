@@ -1,4 +1,7 @@
 # Spring Boot multi-module application example  
+
+> **Branch `tdl-124-multimodule-fixture`:** test fixture for TDL-124 (Java reports in every module's build folder). See [TDL-124 test fixture](#tdl-124-test-fixture) at the end.
+
 This project shows you how can you modularize a Spring Boot application with Maven and how can you use some of the modules as libraries in other Spring Boot applications. Note that the project structure of this example is intended to be used to learn and play with these concepts. When you are building a real application you should think what makes sense for your project. For small projects, do not forget the KISS principle. For complex projects, a well-organized application is a must. In any approach, you need to always take into consideration the maintainability of your project.
 
 **Overview about Spring Boot application context:**
@@ -52,3 +55,44 @@ The application will be accessible at [http:localhost:8080](http:localhost:8080)
 [https://docs.spring.io/spring-boot/docs/current/reference/html/appendix-configuration-metadata.html#configuration-metadata-annotation-processor](https://docs.spring.io/spring-boot/docs/current/reference/html/appendix-configuration-metadata.html#configuration-metadata-annotation-processor)
 
 [https://plugins.jetbrains.com/plugin/10229-spring-assistant](https://plugins.jetbrains.com/plugin/10229-spring-assistant)
+
+
+## TDL-124 test fixture
+
+This branch turns the example into a multi-module test repository for the whitebox Java tools (jacoco, spotbugs, checkstyle, pmd, owasp-depcheck, def_use, coverage_delta). Every module has real code and tests, so every module writes its own reports in its own `target/`. Nothing is written to the top folder's `target/`. The poms do **not** set up any of the tools: the scanner adds them itself.
+
+**Changes from `master`**
+- The build now works on JDK 23+ (checked on JDK 8 and JDK 25). Lombok was removed from `mail-lib`, because Lombok 1.18.10 (from Spring Boot 2.2.4) does not run on new JDKs and `mail-lib` did not compile.
+- `common`: `CustomerDto`, `CustomerNotFoundException`, `InvalidCustomerException`, `EmailValidator`, `Names` and the `CustomerApi` interface (they were empty `package-info.java` files).
+- `core`: `Customer` entity, `CustomerMapper`, `InMemoryCustomerRepository` and `CustomerService` (they were empty `package-info.java` files).
+- `mail-lib`: constructor injection, a text check and `resolveSubject`.
+- `security-lib`: `BasicAuthUser` helper.
+- `web`: customer endpoints (`GET /v1/customer/guest/customers[/{id}]`, `POST` and `DELETE /v1/customer/admin/customers`) and `ApiExceptionHandler`.
+- Tests in every module (45 in total).
+
+**Expected results** (local run, JDK 25, jacoco 0.8.14, spotbugs-maven-plugin 4.9.8.1, checkstyle plugin 3.6.0 with its default `sun_checks`, pmd plugin 3.27.0 with its default rules)
+
+| Module | jacoco lines | spotbugs | checkstyle | pmd |
+|---|---|---|---|---|
+| common | 49/53 | 3 | 67 | 4 |
+| core | 69/69 | 3 | 65 | 4 |
+| mail-lib | 20/20 | 1 | 19 | 1 |
+| security-lib | 24/24 | 1 | 18 | 1 |
+| web | 48/50 | 1 | 30 | 1 |
+
+The scanner's own rule sets may give other counts. What matters for TDL-124 is that every module shows up in the combined report, with findings or coverage.
+
+**Seeded findings**, so that no module can give an empty report:
+- PMD `UnnecessaryModifier`: `public` on the methods of the `CustomerApi`, `CustomerRepository` and `MailService` interfaces.
+- PMD `UselessParentheses`: `CustomerController.createCustomer` and `BasicAuthUser.userName`.
+- spotbugs `DM_DEFAULT_ENCODING`: `BasicAuthUser.userName`.
+
+The other spotbugs findings are real: `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` on the `Date` fields and Spring constructor injection, and `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` in the original `LoggerConfiguration`.
+
+**Run it yourself**
+
+```
+mvn clean org.jacoco:jacoco-maven-plugin:0.8.14:prepare-agent verify org.jacoco:jacoco-maven-plugin:0.8.14:report com.github.spotbugs:spotbugs-maven-plugin:4.9.8.1:spotbugs org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:checkstyle org.apache.maven.plugins:maven-pmd-plugin:3.27.0:pmd
+```
+
+Reports: `<module>/target/site/jacoco/jacoco.xml`, `<module>/target/spotbugsXml.xml`, `<module>/target/checkstyle-result.xml`, `<module>/target/pmd.xml`.
