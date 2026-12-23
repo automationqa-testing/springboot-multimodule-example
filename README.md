@@ -62,7 +62,7 @@ The application will be accessible at [http:localhost:8080](http:localhost:8080)
 This branch turns the example into a multi-module test repository for the whitebox Java tools (jacoco, spotbugs, checkstyle, pmd, owasp-depcheck, def_use, coverage_delta). Every module has real code and tests, so every module writes its own reports in its own `target/`. Nothing is written to the top folder's `target/`. The poms do **not** set up any of the tools: the scanner adds them itself.
 
 **Changes from `master`**
-- The build now works on JDK 23+ (checked on JDK 8 and JDK 25). Lombok was removed from `mail-lib`, because Lombok 1.18.10 (from Spring Boot 2.2.4) does not run on new JDKs and `mail-lib` did not compile.
+- Java version raised from 1.8 to 11, so it can run on a Java 11, 17 or 21 runtime (build checked on JDK 17 and JDK 21 with `--release 11`). It no longer builds on JDK 8. Lombok was removed from `mail-lib`, because Lombok 1.18.10 (from Spring Boot 2.2.4) does not run on new JDKs and `mail-lib` did not compile.
 - `common`: `CustomerDto`, `CustomerNotFoundException`, `InvalidCustomerException`, `EmailValidator`, `Names` and the `CustomerApi` interface (they were empty `package-info.java` files).
 - `core`: `Customer` entity, `CustomerMapper`, `InMemoryCustomerRepository` and `CustomerService` (they were empty `package-info.java` files).
 - `mail-lib`: constructor injection, a text check and `resolveSubject`.
@@ -70,7 +70,7 @@ This branch turns the example into a multi-module test repository for the whiteb
 - `web`: customer endpoints (`GET /v1/customer/guest/customers[/{id}]`, `POST` and `DELETE /v1/customer/admin/customers`) and `ApiExceptionHandler`.
 - Tests in every module (45 in total).
 
-**Expected results** (local run, JDK 25, jacoco 0.8.14, spotbugs-maven-plugin 4.9.8.1, checkstyle plugin 3.6.0 with its default `sun_checks`, pmd plugin 3.27.0 with its default rules)
+**Expected results** (local run, JDK 17 and 21, jacoco 0.8.14, spotbugs-maven-plugin 4.9.8.1, checkstyle plugin 3.6.0 with its default `sun_checks`, pmd plugin 3.27.0 with its default rules)
 
 | Module | jacoco lines | spotbugs | checkstyle | pmd |
 |---|---|---|---|---|
